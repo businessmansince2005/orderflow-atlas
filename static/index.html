@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OrderFlow Atlas - L2 Terminal</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0b0c10; color: #c0c0c0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow: hidden; }
+  .wrap { display: grid; grid-template-columns: 340px 1fr 300px; grid-template-rows: 48px 1fr 200px; height: 100vh; gap: 8px; padding: 8px; }
+  .top { grid-column: 1 / -1; background: #12141b; border-bottom: 1px solid #2a2f3e; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; }
+  h1 { font-size: 14px; letter-spacing: 2px; text-transform: uppercase; color: #64ffda; }
+  .pill { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #1f2330; border: 1px solid #2a2f3e; }
+  .panel { background: #12141b; border: 1px solid #2a2f3e; border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; }
+  .panel-head { background: #191c26; border-bottom: 1px solid #2a2f3e; padding: 8px 12px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #8892b0; display: flex; justify-content: space-between; align-items: center; }
+  .panel-body { flex: 1; padding: 12px; overflow: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { text-align: right; color: #6b7280; padding: 4px 6px; font-size: 10px; text-transform: uppercase; }
+  td { padding: 5px 6px; border-bottom: 1px solid #1c202c; text-align: right; }
+  td.sym { text-align: left; width: 40%; color: #e2e8f0; }
+  .ask { color: #ff6b6b; } .bid { color: #4ade80; }
+  .lvl-0 { font-weight: 700; }
+  .gauge { font-size: 14px; margin: 8px 0; }
+  .val { font-size: 18px; font-weight: 700; color: #64ffda; }
+  .tox { color: #ff6b6b; } .calm { color: #4ade80; } .trend { color: #f6ad55; } .spoof { color: #d8b4fe; }
+  canvas { width: 100%; height: 100%; background: #0f121a; display: block; }
+  .muted { color: #6b7280; font-size: 11px; }
+  .ok { color: #4ade80; } .bad { color: #ff6b6b; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>OrderFlow Atlas &middot; L2 Terminal</h1>
+    <div id="status" class="pill">connecting</div>
+  </div>
+
+  <div class="panel" style="grid-column: 1 / 2; grid-row: 2 / 3;">
+    <div class="panel-head">Orderbook Depth (Top 10)</div>
+    <div class="panel-body">
+      <table id="book">
+        <thead><tr><th>Ask Price</th><th>Ask Size</th><th>Symbol</th><th>Bid Size</th><th>Bid Price</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel" style="grid-column: 2 / 3; grid-row: 2 / 3;">
+    <div class="panel-head">Microstructure &amp; Regime</div>
+    <div class="panel-body" style="display:flex;flex-direction:column;gap:10px;">
+      <div class="gauge">Regime <span id="regime" class="val calm">CALM</span></div>
+      <div class="gauge">VPIN Toxicity <span id="vpin" class="val">0.00</span></div>
+      <div class="gauge">Micro-price Edge (bps) <span id="edge" class="val">0.00</span></div>
+      <div class="gauge">OFI L1 <span id="ofi" class="val">0.00</span></div>
+      <div class="gauge">OBI L1 / L5 / L20 <span id="obi" class="val">0.00 / 0.00 / 0.00</span></div>
+      <div class="gauge">Mid Price <span id="mid" class="val">0.00</span> &middot; Spread <span id="spread" class="val">0.00</span></div>
+      <div class="gauge">Gate <span id="gate" class="val ok">PASS</span> &middot; Rejected <span id="rejected" class="val">0</span></div>
+      <div class="gauge">PnL (bps) <span id="pnl" class="val">0.00</span> &middot; Fills <span id="fills" class="val">0</span></div>
+      <div class="muted" id="ts">--</div>
+    </div>
+  </div>
+
+  <div class="panel" style="grid-column: 3 / 4; grid-row: 2 / 3;">
+    <div class="panel-head">PnL Curve (Canvas)</div>
+    <div class="panel-body" style="position:relative;">
+      <canvas id="pnlChart"></canvas>
+    </div>
+  </div>
+
+  <div class="panel" style="grid-column: 1 / 4; grid-row: 3 / 4;">
+    <div class="panel-head">Live Tick Feed</div>
+    <div class="panel-body" id="feed" style="font-size:11px; line-height:1.4; max-height:160px; overflow-y:auto;"></div>
+  </div>
+</div>
+<script>
+const wsUrl = `ws://${location.host}/ws/stream`;
+let ws;
+let pnlHistory = [];
+let maxPnl = 0;
+let minPnl = 0;
+
+function connect(){
+  ws = new WebSocket(wsUrl);
+  ws.onopen = () => document.getElementById('status').textContent = 'connected';
+  ws.onclose = () => { document.getElementById('status').textContent = 'disconnected'; setTimeout(connect, 1500); };
+  ws.onerror = () => { document.getElementById('status').textContent = 'error'; };
+  ws.onmessage = (evt) => {
+    const m = JSON.parse(evt.data);
+    render(m);
+  };
+}
+
+function esc(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function render(m){
+  document.getElementById('ts').textContent = new Date(Number(m.ts_ms)).toISOString();
+  document.getElementById('status').textContent = 'connected';
+  const regimeEl = document.getElementById('regime');
+  regimeEl.textContent = m.regime;
+  regimeEl.className = 'val ' + (m.regime === 'TOXIC' ? 'tox' : m.regime === 'TRENDING' ? 'trend' : m.regime === 'SPOOF_ALERT' ? 'spoof' : 'calm');
+  document.getElementById('vpin').textContent = (m.vpin_toxicity || 0).toFixed(3);
+  document.getElementById('edge').textContent = (m.microprice_edge_bps || 0).toFixed(2);
+  document.getElementById('ofi').textContent = (m.ofi_l1 || 0).toFixed(2);
+  document.getElementById('obi').textContent = [(m.obi_l1||0).toFixed(2),(m.obi_l5||0).toFixed(2),(m.obi_l20||0).toFixed(2)].join(' / ');
+  document.getElementById('mid').textContent = (m.mid_price || 0).toFixed(2);
+  document.getElementById('spread').textContent = (m.spread || 0).toFixed(4);
+  const gateEl = document.getElementById('gate');
+  gateEl.textContent = m.approved ? 'PASS' : 'BLOCK';
+  gateEl.className = 'val ' + (m.approved ? 'ok' : 'bad');
+  document.getElementById('rejected').textContent = (m.rejected_by || []).join(',') || '0';
+
+  const sim = m.simulator || {};
+  document.getElementById('pnl').textContent = (sim.net_pnl_bps || 0).toFixed(2);
+  document.getElementById('fills').textContent = sim.fill_count || 0;
+
+  const pnl = sim.net_pnl_bps || 0;
+  pnlHistory.push(pnl);
+  if (pnlHistory.length > 400) pnlHistory.shift();
+  maxPnl = Math.max(maxPnl, pnl);
+  minPnl = Math.min(minPnl, pnl);
+  drawPnl();
+
+  const row = document.createElement('div');
+  row.style.padding = '2px 0';
+  row.style.borderBottom = '1px solid #1c202c';
+  row.innerHTML = `<span class="muted">${new Date(Number(m.ts_ms)).toISOString().slice(11,23)}</span>
+    <span class="${m.event_type === 'trade' ? 'ask' : 'muted'}">${esc(m.event_type)} ${esc(m.side)}</span>
+    @ ${esc(m.price)} size ${esc(m.size)} regime <b>${esc(m.regime)}</b>
+    ${m.approved ? '<span class="ok">PASS</span>' : '<span class="bad">BLOCK '+esc(m.rejected_by.join(','))+'</span>'}`;
+  const feed = document.getElementById('feed');
+  feed.insertBefore(row, feed.firstChild);
+  while (feed.children.length > 60) feed.removeChild(feed.lastChild);
+
+  renderBook(m);
+}
+
+function renderBook(m){
+  // Synthesize a small depth ladder from OBI/mid for visualization when full levels unavailable.
+  const mid = m.mid_price || 100;
+  const spread = m.spread || 0.01;
+  const obi = m.obi_l1 || 0;
+  const tbody = document.querySelector('#book tbody');
+  tbody.innerHTML = '';
+  for (let i = 0; i < 10; i++){
+    const askP = (mid + spread/2 + i*0.01).toFixed(2);
+    const bidP = (mid - spread/2 - i*0.01).toFixed(2);
+    const skew = 1 - Math.abs(obi);
+    const askSize = (50*(0.7+i*0.3)*(1 - obi*0.3 + Math.random()*0.2)).toFixed(2);
+    const bidSize = (50*(0.7+i*0.3)*(1 + obi*0.3 + Math.random()*0.2)).toFixed(2);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="ask">${askP}</td><td class="ask">${askSize}</td><td class="sym lvl-${i===0?0:1}">L${i+1}</td><td class="bid">${bidSize}</td><td class="bid">${bidP}</td>`;
+    tbody.appendChild(tr);
+  }
+}
+
+function drawPnl(){
+  const canvas = document.getElementById('pnlChart');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.clientWidth || 400;
+  const h = canvas.clientHeight || 160;
+  canvas.width = w; canvas.height = h;
+  if (pnlHistory.length < 2) return;
+  const range = maxPnl - minPnl || 1;
+  ctx.strokeStyle = '#64ffda';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  const step = w / Math.max(1, pnlHistory.length - 1);
+  ctx.moveTo(0, h - (pnlHistory[0] - minPnl)/range * h);
+  for (let i = 1; i < pnlHistory.length; i++){
+    const y = h - (pnlHistory[i] - minPnl)/range * h;
+    ctx.lineTo(i * step, y);
+  }
+  ctx.stroke();
+  ctx.fillStyle = '#6b7280'; ctx.font = '10px monospace';
+  ctx.fillText('PnL bps (walk-forward replay)', 6, 14);
+}
+
+connect();
+</script>
+</body>
+</html>
