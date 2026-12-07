@@ -6,6 +6,7 @@ services:
     environment:
       TAPE_PATH: /app/data/l2_tape.csv.gz
       ARTIFACT_DIR: /app/artifacts
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
     ports:
       - "8003:8000"
     volumes:

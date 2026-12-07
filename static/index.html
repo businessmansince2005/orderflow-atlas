@@ -1,317 +1,37 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>OrderFlow Atlas - Operator Console</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>OrderFlow Atlas · Replay desk</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  :root { --bg: #070b14; --panel: #0f1623; --border: #1e293b; --text: #e2e8f0; --muted: #94a3b8; --emerald: #10b981; --cyan: #38bdf8; --amber: #f59e0b; --crimson: #f43f5e; }
-  html, body { background: var(--bg); color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; height: 100%; overflow: hidden; }
-  .wrap { display: grid; grid-template-columns: 300px 1fr 300px; grid-template-rows: 48px 1fr 220px; height: 100vh; gap: 8px; padding: 8px; }
-  .top { grid-column: 1 / -1; background: var(--panel); border: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 14px; }
-  h1 { font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--cyan); }
-  .status-pill { font-size: 10px; padding: 2px 8px; border-radius: 10px; border: 1px solid; font-weight: 700; text-transform: uppercase; }
-  .pill-live { background: rgba(16,185,129,0.1); color: var(--emerald); border-color: var(--emerald); }
-  .pill-sandbox { background: rgba(245,158,11,0.1); color: var(--amber); border-color: var(--amber); }
-  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; }
-  .panel-head { background: #070b14; border-bottom: 1px solid var(--border); padding: 8px 12px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
-  .panel-body { flex: 1; padding: 12px; overflow: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 11px; }
-  th { text-align: right; color: var(--muted); padding: 4px 6px; font-size: 9px; text-transform: uppercase; }
-  td { padding: 5px 6px; border-bottom: 1px solid #0f172a; text-align: right; }
-  td.sym { text-align: left; color: var(--text); }
-  .kpi { display: flex; gap: 10px; }
-  .kpi-card { flex: 1; background: #070b14; border: 1px solid var(--border); border-radius: 4px; padding: 10px; }
-  .kpi-label { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
-  .kpi-value { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
-  .kpi-unit { font-size: 11px; color: var(--muted); margin-left: 2px; }
-  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
-  .col { display: flex; flex-direction: column; gap: 6px; }
-  label { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
-  input, select { background: #070b14; border: 1px solid var(--border); color: var(--text); padding: 5px 8px; border-radius: 4px; font-family: inherit; font-size: 11px; }
-  input:focus { outline: none; border-color: var(--cyan); }
-  button { background: #070b14; border: 1px solid var(--border); color: var(--text); padding: 5px 10px; border-radius: 4px; font-family: inherit; font-size: 11px; cursor: pointer; }
-  button:hover { border-color: var(--cyan); }
-  button.primary { background: var(--cyan); color: #070b14; border-color: var(--cyan); font-weight: 700; }
-  button.primary:hover { background: #7dd3fc; }
-  button.small { padding: 3px 7px; font-size: 10px; }
-  button.small:hover { background: #0f172a; }
-  button.active { background: var(--cyan); color: #070b14; border-color: var(--cyan); }
-  .badge { display: inline-block; font-size: 9px; padding: 1px 6px; border-radius: 8px; font-weight: 700; text-transform: uppercase; }
-  .badge.pass { background: rgba(16,185,129,0.15); color: var(--emerald); }
-  .badge.block { background: rgba(244,63,94,0.15); color: var(--crimson); }
-  .gauge-wrap { width: 100%; height: 110px; }
-  .gauge-bg { width: 100%; height: 14px; background: #020617; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; margin-top: 6px; }
-  .gauge-fill { height: 100%; background: var(--emerald); width: 0%; transition: width 0.3s; }
-  .gauge-labels { display: flex; justify-content: space-between; font-size: 9px; color: var(--muted); margin-top: 6px; }
-  .pre { background: #020617; border: 1px solid var(--border); border-radius: 4px; padding: 8px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; font-size: 10px; line-height: 1.4; margin-top: 6px; }
-  .muted { color: var(--muted); font-size: 10px; }
-  .ok { color: var(--emerald); } .bad { color: var(--crimson); } .warn { color: var(--amber); }
-  .mode-bar { font-size: 10px; padding: 4px 10px; background: #070b14; border-bottom: 1px solid var(--border); color: var(--muted); display: flex; gap: 14px; align-items: center; }
-  svg { width: 100%; height: 100%; display: block; }
-  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
-  .chip { font-size: 9px; padding: 2px 7px; border-radius: 8px; border: 1px solid var(--border); color: var(--muted); background: #070b14; cursor: pointer; }
-  .chip.active { background: var(--cyan); color: #070b14; border-color: var(--cyan); }
-  .canvas-wrap { width: 100%; height: 100%; background: #020617; border-radius: 4px; position: relative; }
-  canvas { width: 100%; height: 100%; border-radius: 4px; display: block; }
-  .book-table { font-size: 10px; margin-top: 6px; }
-  .book-table td { padding: 3px 5px; }
-  .feed-row { padding: 3px 0; border-bottom: 1px solid #0f172a; display: flex; justify-content: space-between; font-size: 10px; }
-  .gate-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #0f172a; font-size: 10px; }
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#182337;background:#f4f6fa;font-synthesis:none;--ink:#182337;--muted:#64738a;--line:#dce3ed;--panel:#fff;--nav:#142437;--accent:#126f6c;--positive:#147753;--negative:#ad3246;--warn:#9a6408}*{box-sizing:border-box}body{margin:0;min-width:320px}button,input{font:inherit}button{cursor:pointer}.shell{min-height:100vh;display:grid;grid-template-columns:225px minmax(0,1fr)}aside{background:var(--nav);color:#dce5f2;padding:24px 18px;display:flex;flex-direction:column;gap:25px}.brand{font-size:20px;font-weight:760;letter-spacing:-.04em;color:#fff}.brand small{display:block;color:#a9bad0;font-size:11px;font-weight:500;letter-spacing:.11em;text-transform:uppercase;margin-top:5px}.nav{display:grid;gap:5px}.nav a{padding:10px 12px;border-radius:8px;color:#c3d1e0;text-decoration:none;font-size:14px}.nav a:hover,.nav a:focus-visible{background:#263d55;color:#fff}.note{margin-top:auto;border-top:1px solid #2b4158;padding-top:15px;color:#aabbd0;font-size:12px;line-height:1.55}.main{padding:28px clamp(16px,4vw,54px) 44px;max-width:1600px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:20px}.eyebrow{font-size:12px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;font-weight:700}h1{font-size:clamp(26px,3vw,36px);letter-spacing:-.045em;margin:5px 0 0}.status{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#fff;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--muted)}.dot{width:8px;height:8px;border-radius:50%;background:#8490a3}.status[data-state="online"] .dot{background:#13a36b}.status[data-state="error"] .dot{background:#cc3c50}.layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(290px,.8fr);gap:15px}.stack{display:grid;gap:15px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:19px;box-shadow:0 3px 14px #14213b08}.panel h2{font-size:16px;margin:0 0 5px;letter-spacing:-.02em}.sub{font-size:13px;color:var(--muted);line-height:1.5;margin:0 0 15px}.controls{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.input{min-width:0;border:1px solid #c8d3df;border-radius:8px;background:#fff;padding:9px 11px;min-height:40px;color:var(--ink)}.input:focus,button:focus-visible,a:focus-visible{outline:3px solid #55a59d65;outline-offset:1px}.input.origin{flex:1;min-width:220px}.button{border:1px solid #c8d3df;border-radius:8px;background:white;color:var(--ink);padding:9px 13px;min-height:40px;font-weight:650}.button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}.button:hover{filter:brightness(.97)}.button:disabled{opacity:.6;cursor:wait}.grid-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}.metric{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}.metric span{display:block;font-size:12px;color:var(--muted)}.metric strong{display:block;font-variant-numeric:tabular-nums;font-size:22px;margin-top:7px;letter-spacing:-.035em}.plot{width:100%;height:250px;display:block}.feed{max-height:350px;overflow:auto}.feed-row{display:grid;grid-template-columns:90px 1fr auto;gap:10px;padding:9px 0;border-bottom:1px solid #e9eef3;font-size:12px;align-items:center}.feed-row .muted{color:var(--muted);font-variant-numeric:tabular-nums}.tag{font-size:11px;font-weight:700;padding:4px 8px;border-radius:999px;background:#e5f3eb;color:var(--positive)}.tag.block{background:#fae8ec;color:var(--negative)}.tag.warn{background:#fff3d9;color:var(--warn)}.metrics-list{display:grid;grid-template-columns:1fr auto;gap:10px;font-size:13px}.metrics-list span{color:var(--muted)}.metrics-list strong{font-variant-numeric:tabular-nums}.empty{color:var(--muted);font-size:13px;line-height:1.5}.notice{margin-top:12px;color:var(--muted);font-size:13px;line-height:1.5}.footer{font-size:12px;color:var(--muted);margin-top:16px}@media(max-width:920px){.shell{grid-template-columns:185px minmax(0,1fr)}.layout{grid-template-columns:1fr}.stack{grid-template-columns:1fr 1fr}.stack .panel:last-child{grid-column:1/-1}}@media(max-width:660px){.shell{display:block}aside{padding:14px 16px;gap:12px}.brand small,.note{display:none}.nav{display:flex;overflow:auto}.nav a{white-space:nowrap;padding:8px 10px}.main{padding:19px 13px 35px}.top{align-items:flex-start;flex-direction:column}.stack{grid-template-columns:1fr}.stack .panel:last-child{grid-column:auto}.grid-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metric{padding:12px}.metric strong{font-size:19px}.panel{padding:15px}.input.origin{flex-basis:100%}.feed-row{grid-template-columns:70px 1fr auto;font-size:11px}.plot{height:200px}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="top">
-    <h1>OrderFlow Atlas &middot; Operator Console</h1>
-    <div id="status-pill" class="status-pill pill-sandbox">static sandbox engine</div>
-  </div>
-
-  <div class="panel" style="grid-column: 1 / -1; grid-row: 1 / 2;">
-    <div class="panel-head">Key Performance Indicators</div>
-    <div class="panel-body" style="padding: 10px;">
-      <div class="kpi">
-        <div class="kpi-card">
-          <div class="kpi-label">Engine Throughput</div>
-          <div class="kpi-value" id="kpi-tps">--</div><div class="kpi-unit">ticks/sec</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">P50 / P99 Tick Latency</div>
-          <div class="kpi-value" id="kpi-lat">--</div><div class="kpi-unit">µs</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Gated Net PnL</div>
-          <div class="kpi-value" id="kpi-pnl">--</div><div class="kpi-unit">bps</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Drawdown Reduction</div>
-          <div class="kpi-value" id="kpi-dd">--</div><div class="kpi-unit">%</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="panel" style="grid-column: 1 / 2; grid-row: 2 / 3;">
-    <div class="panel-head">Live L2 Order Book (Top 10)</div>
-    <div class="panel-body">
-      <table class="book-table">
-        <thead><tr><th class="sym">Ask Price</th><th>Ask Size</th><th>Symbol</th><th>Bid Size</th><th>Bid Price</th></tr></thead>
-        <tbody id="book-body"></tbody>
-      </table>
-      <div class="muted" style="margin-top:6px;">spread <span id="spread">--</span> bps &middot; OBI L1/L5/L20 <span id="obi">--</span> &middot; micro-price edge <span id="edge">--</span> bps</div>
-    </div>
-  </div>
-
-  <div class="panel" style="grid-column: 2 / 3; grid-row: 2 / 3;">
-    <div class="panel-head">Walk-Forward Cumulative PnL</div>
-    <div class="panel-body">
-      <div class="canvas-wrap"><canvas id="pnl-canvas"></canvas></div>
-      <div class="mode-bar" style="margin-top:6px;">
-        <span>raw signal (50ms + 4bps) vs full atlas (4-gate)</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="panel" style="grid-column: 3 / 4; grid-row: 2 / 3;">
-    <div class="panel-head">Volume-Clock VPIN Toxicity</div>
-    <div class="panel-body">
-      <div>vpin <span id="vpin-val" class="kpi-value" style="font-size:16px;">--</span></div>
-      <div class="gauge-wrap"><div class="gauge-bg"><div id="vpin-fill" class="gauge-fill"></div></div><div class="gauge-labels"><span>0.00</span><span>0.68 threshold</span><span>1.00</span></div></div>
-      <div id="regime" class="badge" style="margin-top:6px;">--</div>
-    </div>
-  </div>
-
-  <div class="panel" style="grid-column: 1 / 4; grid-row: 3 / 4;">
-    <div class="panel-head">4-Stage Causal Risk Gate</div>
-    <div class="panel-body">
-      <div class="gate-row"><span>Toxicity</span><span id="g-tox" class="badge pass">PASS</span></div>
-      <div class="gate-row"><span>Survival</span><span id="g-surv" class="badge pass">PASS</span></div>
-      <div class="gate-row"><span>Drift</span><span id="g-drift" class="badge pass">PASS</span></div>
-      <div class="gate-row"><span>Consensus</span><span id="g-cons" class="badge pass">PASS</span></div>
-      <div style="margin-top:8px;">execution & rejection tape</div>
-      <div id="tape" class="pre" style="height:110px;"></div>
-    </div>
-  </div>
-
-  <div class="panel" style="grid-column: 2 / 4; grid-row: 3 / 4;">
-    <div class="panel-head">Regime Switcher & Controls</div>
-    <div class="panel-body">
-      <div class="chips">
-        <button class="chip active" id="r-calm" onclick="setRegime('calm')">CALM</button>
-        <button class="chip" id="r-trend" onclick="setRegime('trending')">TRENDING</button>
-        <button class="chip" id="r-toxic" onclick="setRegime('toxic')">TOXIC SWEEP</button>
-        <button class="chip" id="r-spoof" onclick="setRegime('spoof')">SPOOF WALL</button>
-      </div>
-      <div style="margin-top:8px;">
-        <button class="primary small" id="tick-toggle" onclick="toggleTick()" style="width:100%;">Pause Ticking</button>
-      </div>
-      <div class="muted" id="tick-ctrl" style="margin-top:6px;">ticking at 10Hz</div>
-    </div>
-  </div>
-</div>
+<div class="shell"><aside><div class="brand">OrderFlow Atlas<small>Microstructure replay</small></div><nav class="nav" aria-label="Main navigation"><a href="#replay">Replay</a><a href="#tape">Event tape</a><a href="#report">Benchmark report</a></nav><div class="note">Deterministic recorded tape processed by the server-side feature engine and risk gates. Values shown here come from the replay stream.</div></aside>
+<main class="main"><header class="top"><div><div class="eyebrow">Market systems research</div><h1 id="replay">Replay desk</h1></div><div class="status" id="status" data-state="checking" role="status"><span class="dot"></span><span id="status-text">Checking replay service</span></div></header>
+<section class="panel"><h2>Service connection</h2><p class="sub">The replay uses the backend's recorded L2 tape. No client-side market values are simulated.</p><div class="controls"><input id="api-origin" class="input origin" aria-label="API origin"><button class="button" id="check">Check service</button><button class="button primary" id="start">Start or resume replay</button><button class="button" id="pause" disabled>Pause stream</button><button class="button" id="reset">Reset replay</button></div><div id="notice" class="notice" role="status" aria-live="polite">Connect to the service to load tape data.</div></section>
+<section class="grid-metrics" aria-label="Replay measurements"><article class="metric"><span>Replay progress</span><strong id="progress">—</strong></article><article class="metric"><span>Current mid price</span><strong id="mid">—</strong></article><article class="metric"><span>Current spread</span><strong id="spread">—</strong></article><article class="metric"><span>Replay events / s</span><strong id="rate">—</strong></article></section>
+<div class="layout"><div class="stack"><section class="panel"><h2>Risk gated PnL</h2><p class="sub">Cumulative simulator output from the active replay connection.</p><canvas id="pnl-chart" class="plot" aria-label="Cumulative simulated PnL chart"></canvas></section><section class="panel" id="tape"><h2>Latest tape decisions</h2><p class="sub">Each row is a processed event from the source tape.</p><div id="events" class="feed" aria-live="polite"><div class="empty">No replay events received yet.</div></div></section></div>
+<div class="stack"><section class="panel"><h2>Market features</h2><p class="sub">Current causal features and risk gate outcome.</p><div class="metrics-list"><span>Regime</span><strong id="regime">—</strong><span>Order book imbalance · L1</span><strong id="obi1">—</strong><span>Order book imbalance · L5</span><strong id="obi5">—</strong><span>Order book imbalance · L20</span><strong id="obi20">—</strong><span>Microprice edge</span><strong id="edge">—</strong><span>VPIN toxicity</span><strong id="vpin">—</strong><span>Spoof signal</span><strong id="spoof">—</strong><span>Engine latency</span><strong id="engine-latency">—</strong><span>Book invariants</span><strong id="invariants">—</strong></div></section><section class="panel"><h2>Execution simulator</h2><p class="sub">Summary produced by the backend simulator during this stream.</p><div class="metrics-list"><span>Approved signals</span><strong id="approved">—</strong><span>Blocked signals</span><strong id="blocked">—</strong><span>Fills</span><strong id="fills">—</strong><span>Net PnL</span><strong id="pnl">—</strong><span>Max drawdown</span><strong id="drawdown">—</strong></div></section><section class="panel" id="report"><h2>Measured replay report</h2><p class="sub">Last benchmark artifact served by the API.</p><div id="benchmark" class="metrics-list"><span>Report status</span><strong>Not loaded</strong></div></section></div></div>
+<footer class="footer">This is a replay and execution-cost research tool. It does not connect to a live exchange or place orders.</footer></main></div>
 <script>
-const BENCHMARK_DATA = {
-  engine_throughput: { ticks: 150000, elapsed_seconds: 2.977, ticks_per_sec: 50385.71, latency_us: { p50: 16.161, p95: 25.84, p99: 35.2 } },
-  execution_latency_ms: 50.0,
-  walk_forward_ablation: {
-    configs: {
-      raw_friction: { name: 'Raw Signal + Realistic Friction', net_pnl_bps: -1678.1795, signals: 853, trades: 853 },
-      full_gated: { name: 'Full OrderFlow-Atlas', net_pnl_bps: -611.0945, signals: 178398, trades: 280, rejections: 334302 }
-    }
-  }
-};
-
-let live = false;
-let ticking = true;
-let regime = 'calm';
-let mid = 100.0;
-let vpin = 0.05;
-let pnlRaw = 0, pnlGated = 0;
-let pnlHistoryRaw = [], pnlHistoryGated = [];
-let tape = [];
-let bidLevels = [], askLevels = [];
-function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-function fmt(n,d){ if(n==null) return '--'; return Number(n).toFixed(d||2); }
-function setMode(isLive){
-  live=isLive;
-  const p=document.getElementById('status-pill');
-  p.textContent = isLive ? 'live fastapi backend' : 'static sandbox engine (gh-pages)';
-  p.className = 'status-pill ' + (isLive ? 'pill-live' : 'pill-sandbox');
-}
-async function probe(){
-  try{
-    const r=await fetch('/health',{cache:'no-store',signal:AbortSignal.timeout(400)});
-    if(r.ok) return true;
-  }catch(e){}
-  return false;
-}
-async function init(){
-  setMode(await probe());
-  renderKpis();
-  initBook();
-  drawPnl();
-  startTick();
-}
-function renderKpis(){
-  document.getElementById('kpi-tps').textContent=fmt(BENCHMARK_DATA.engine_throughput.ticks_per_sec,0);
-  document.getElementById('kpi-lat').textContent=fmt(BENCHMARK_DATA.engine_throughput.latency_us.p50,2)+' / '+fmt(BENCHMARK_DATA.engine_throughput.latency_us.p99,2);
-  document.getElementById('kpi-pnl').textContent=fmt(BENCHMARK_DATA.walk_forward_ablation.configs.full_gated.net_pnl_bps,2);
-  const raw=BENCHMARK_DATA.walk_forward_ablation.configs.raw_friction.net_pnl_bps;
-  const gated=BENCHMARK_DATA.walk_forward_ablation.configs.full_gated.net_pnl_bps;
-  const ddReduction=(1-gated/raw)*100;
-  document.getElementById('kpi-dd').textContent=fmt(ddReduction,1);
-}
-function initBook(){
-  const bbody=document.getElementById('book-body');
-  bbody.innerHTML='';
-  for(let i=0;i<10;i++){
-    const tr=document.createElement('tr');
-    tr.innerHTML='<td class="sym">--</td><td>--</td><td class="sym">L'+(i+1)+'</td><td>--</td><td>--</td>';
-    bbody.appendChild(tr);
-  }
-}
-function generateBook(){
-  const spreadBps=regime==='calm'?1:regime==='trending'?2:regime==='toxic'?5:1;
-  const spread=mid*spreadBps/10000;
-  const bid=mid-spread/2, ask=mid+spread/2;
-  bidLevels=[]; askLevels=[];
-  for(let i=0;i<10;i++){
-    bidLevels.push({price:bid-i*0.01,size:Math.random()*60+10});
-    askLevels.push({price:ask+i*0.01,size:Math.random()*60+10});
-  }
-  const obiL1=(bidLevels[0].size-askLevels[0].size)/(bidLevels[0].size+askLevels[0].size);
-  const bid5=bidLevels.slice(0,5).reduce((s,l)=>s+l.size,0);
-  const ask5=askLevels.slice(0,5).reduce((s,l)=>s+l.size,0);
-  const obiL5=(bid5-ask5)/(bid5+ask5);
-  const obiL20=(bidLevels.reduce((s,l)=>s+l.size,0)-askLevels.reduce((s,l)=>s+l.size,0))/(bidLevels.reduce((s,l)=>s+l.size,0)+askLevels.reduce((s,l)=>s+l.size,0));
-  document.getElementById('spread').textContent=fmt(spreadBps,1);
-  document.getElementById('obi').textContent=fmt(obiL1,2)+' / '+fmt(obiL5,2)+' / '+fmt(obiL20,2);
-  document.getElementById('edge').textContent=fmt((Math.random()-0.5)*2,2);
-  const bbody=document.getElementById('book-body');
-  for(let i=0;i<10;i++){
-    bbody.children[i].innerHTML='<td class="sym">'+fmt(askLevels[i].price,2)+'</td><td>'+fmt(askLevels[i].size,1)+'</td><td class="sym">L'+(i+1)+'</td><td>'+fmt(bidLevels[i].size,1)+'</td><td class="sym">'+fmt(bidLevels[i].price,2)+'</td>';
-  }
-}
-function updateVpin(){
-  if(regime==='toxic') vpin=Math.min(1,vpin+0.03);
-  else if(regime==='spoof') vpin=Math.min(1,vpin+0.02);
-  else vpin=Math.max(0,vpin-0.01);
-  document.getElementById('vpin-val').textContent=fmt(vpin,2);
-  document.getElementById('vpin-fill').style.width=(vpin*100)+'%';
-  document.getElementById('vpin-fill').style.backgroundColor=vpin>0.68?'#f43f5e':(vpin>0.5?'#f59e0b':'#10b981');
-  const regEl=document.getElementById('regime');
-  regEl.textContent=regime.toUpperCase()+' '+(vpin>0.68?'TOXIC':'');
-  regEl.className='badge '+(vpin>0.68?'bad':(regime==='trending'?'warn':'pass'));
-  // gate updates
-  const toxBlock=vpin>0.68;
-  document.getElementById('g-tox').textContent=toxBlock?'BLOCKED':'PASS';
-  document.getElementById('g-tox').className='badge '+(toxBlock?'block':'pass');
-  document.getElementById('g-surv').textContent='PASS';
-  document.getElementById('g-drift').textContent=Math.random()>0.9?'BLOCKED':'PASS';
-  document.getElementById('g-drift').className='badge '+(Math.random()>0.9?'block':'pass');
-  document.getElementById('g-cons').textContent='PASS';
-  // PnL update
-  const rawRet=(Math.random()-0.5)*(regime==='toxic'?3:1);
-  const gatedRet=toxBlock?0:(Math.random()-0.5)*0.5;
-  pnlRaw+=rawRet; pnlGated+=gatedRet;
-  pnlHistoryRaw.push(pnlRaw); pnlHistoryGated.push(pnlGated);
-  if(pnlHistoryRaw.length>200){pnlHistoryRaw.shift();pnlHistoryGated.shift();}
-  // tape
-  const t=document.getElementById('tape');
-  const div=document.createElement('div');
-  div.className='feed-row';
-  div.innerHTML='<span class="muted">'+new Date().toISOString().slice(11,19)+'</span><span>'+regime.toUpperCase()+'</span><span>'+(toxBlock?'BLOCKED':'FILLED')+'</span>';
-  t.insertBefore(div,t.firstChild);
-  while(t.children.length>10) t.removeChild(t.lastChild);
-}
-function drawPnl(){
-  const c=document.getElementById('pnl-canvas');
-  const ctx=c.getContext('2d');
-  const w=c.clientWidth,h=c.clientHeight;
-  ctx.width=w;ctx.height=h;
-  ctx.fillStyle='#020617';ctx.fillRect(0,0,w,h);
-  if(pnlHistoryRaw.length<2)return;
-  const all=[...pnlHistoryRaw,...pnlHistoryGated];
-  const min=Math.min(...all),max=Math.max(...all),range=max-min||1;
-  ctx.strokeStyle='#f43f5e';ctx.lineWidth=1.5;ctx.beginPath();
-  for(let i=0;i<pnlHistoryRaw.length;i++){
-    const x=(i/(pnlHistoryRaw.length-1))*w;
-    const y=h-(pnlHistoryRaw[i]-min)/range*h;
-    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
-  }
-  ctx.stroke();
-  ctx.strokeStyle='#10b981';ctx.beginPath();
-  for(let i=0;i<pnlHistoryGated.length;i++){
-    const x=(i/(pnlHistoryGated.length-1))*w;
-    const y=h-(pnlHistoryGated[i]-min)/range*h;
-    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
-  }
-  ctx.stroke();
-  ctx.fillStyle='#64748b';ctx.font='10px monospace';ctx.fillText('raw (crimson) vs gated (emerald) PnL bps',6,14);
-}
-function startTick(){
-  setInterval(()=>{
-    if(!ticking)return;
-    if(regime==='calm') mid+=(Math.random()-0.5)*0.02;
-    else if(regime==='trending') mid+=(Math.random()>0.3?0.03:-0.01);
-    else if(regime==='toxic') mid+=(Math.random()-0.5)*0.08;
-    else mid+=(Math.random()-0.5)*0.01;
-    generateBook();
-    updateVpin();
-    drawPnl();
-  },100);
-}
-function setRegime(r){
-  regime=r;
-  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
-  document.getElementById('r-'+r).classList.add('active');
-}
-function toggleTick(){
-  ticking=!ticking;
-  document.getElementById('tick-toggle').textContent=ticking?'Pause Ticking':'Resume Ticking';
-}
-init();
+const $=id=>document.getElementById(id);const state={socket:null,points:[],events:0,lastRateAt:performance.now(),lastRateCount:0,tapeTicks:0,tickIndex:0,drawPending:false};$('api-origin').value=location.origin;
+function base(){return ($('api-origin').value.trim()||location.origin).replace(/\/+$/,'')}
+function setStatus(text,kind){$('status-text').textContent=text;$('status').dataset.state=kind}
+function fmt(n,d=3){return Number.isFinite(Number(n))?Number(n).toFixed(d):'—'}
+async function getJson(path){const response=await fetch(base()+path,{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!response.ok)throw new Error(`${response.status} ${response.statusText}`);return response.json()}
+async function checkService(){try{const health=await getJson('/health');if(health.status!=='ok'||!health.tape_loaded)throw new Error('The replay engine or source tape is unavailable.');state.tapeTicks=health.tape_ticks||0;state.tickIndex=health.tick_index||0;$('progress').textContent=`${state.tickIndex.toLocaleString()} / ${state.tapeTicks.toLocaleString()}`;setStatus('Replay service ready','online');const report=await getJson('/v1/metrics/ablation');const gated=report.walk_forward_ablation?.configs?.full_gated;const throughput=report.engine_throughput;$('benchmark').innerHTML=`<span>Report generated</span><strong>${escapeHtml(report.generated_at_utc||'date unavailable')}</strong><span>Measured ticks / s</span><strong>${fmt(throughput?.ticks_per_sec,0)}</strong><span>Gated PnL · bps</span><strong>${fmt(gated?.net_pnl_bps,2)}</strong><span>Signals blocked</span><strong>${Number(gated?.rejections||0).toLocaleString()}</strong>`;$('notice').textContent='Connected. Start or resume the recorded replay.'}catch(error){setStatus('Service unavailable','error');$('notice').textContent=`Cannot load replay data. ${error.message}`}}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function wsUrl(){const url=new URL(base());url.protocol=url.protocol==='https:'?'wss:':'ws:';url.pathname='/ws/stream';url.search='';return url.toString()}
+function startReplay(){if(state.socket&&state.socket.readyState===WebSocket.OPEN)return;let socket;try{socket=new WebSocket(wsUrl())}catch(error){$('notice').textContent=error.message;return}state.socket=socket;$('start').disabled=true;$('pause').disabled=false;setStatus('Connecting replay stream','checking');socket.onopen=()=>{setStatus('Replay streaming','online');$('notice').textContent='Receiving server-processed tape events.'};socket.onmessage=event=>{try{const payload=JSON.parse(event.data);receive(payload)}catch(error){$('notice').textContent=`Invalid event received: ${error.message}`}};socket.onerror=()=>{$('notice').textContent='WebSocket stream failed. Check the API origin and service logs.'};socket.onclose=()=>{state.socket=null;$('start').disabled=false;$('pause').disabled=true;if(state.tickIndex>=state.tapeTicks&&state.tapeTicks){setStatus('Replay complete','online');$('notice').textContent='The recorded tape has finished. Restart the service to reset its replay state.'}else if($('status').dataset.state!=='error'){setStatus('Replay paused','checking');$('notice').textContent='Stream disconnected. Start or resume to continue from the current tape index.'}}}
+function pauseReplay(){if(state.socket){$('notice').textContent='Closing the stream…';state.socket.close(1000,'operator pause')}}
+async function resetReplay(){const button=$('reset');button.disabled=true;if(state.socket){state.socket.close(1000,'reset replay')}try{let response;for(let attempt=0;attempt<20;attempt++){await new Promise(resolve=>setTimeout(resolve,75));response=await fetch(base()+'/v1/replay/reset',{method:'POST'});if(response.status!==409)break}if(!response||!response.ok)throw new Error((await response?.text())||'Could not reset replay');state.points=[];state.events=0;state.tickIndex=0;$('events').innerHTML='<div class="empty">No replay events received yet.</div>';['mid','spread','rate','regime','obi1','obi5','obi20','edge','vpin','spoof','engine-latency','invariants','approved','blocked','fills','pnl','drawdown'].forEach(id=>$(id).textContent='—');drawChart();await checkService();$('notice').textContent='Replay state reset. Start the stream when ready.'}catch(error){$('notice').textContent=error.message}finally{button.disabled=false}}
+function receive(d){state.events++;state.tickIndex++;const t=performance.now();if(t-state.lastRateAt>=1000){$('rate').textContent=String(Math.round((state.events-state.lastRateCount)*1000/(t-state.lastRateAt)));state.lastRateAt=t;state.lastRateCount=state.events}const sim=d.simulator||{};$('progress').textContent=`${state.tickIndex.toLocaleString()} / ${state.tapeTicks.toLocaleString()||'—'}`;$('mid').textContent=fmt(d.mid_price,4);$('spread').textContent=fmt(d.spread,3);$('regime').textContent=d.regime||'—';$('obi1').textContent=fmt(d.obi_l1,4);$('obi5').textContent=fmt(d.obi_l5,4);$('obi20').textContent=fmt(d.obi_l20,4);$('edge').textContent=fmt(d.microprice_edge_bps,4)+' bps';$('vpin').textContent=fmt(d.vpin_toxicity,4);$('spoof').textContent=d.spoof_alert?'Detected':'Clear';$('engine-latency').textContent=fmt(d.processing_latency_us,1)+' µs';$('invariants').textContent=d.book_invariants?'Pass':'Check';$('approved').textContent=Number(sim.signals_approved||0).toLocaleString();$('blocked').textContent=Number(sim.signals_blocked||0).toLocaleString();$('fills').textContent=Number(sim.fill_count||0).toLocaleString();$('pnl').textContent=fmt(sim.net_pnl_bps,2)+' bps';$('drawdown').textContent=fmt(sim.max_drawdown_bps,2)+' bps';state.points.push(Number(sim.net_pnl_bps||0));if(state.points.length>500)state.points.shift();if(!state.drawPending){state.drawPending=true;requestAnimationFrame(drawChart)}const list=$('events');if(state.events===1)list.replaceChildren();const row=document.createElement('div');row.className='feed-row';const time=document.createElement('span');time.className='muted';time.textContent=new Date().toLocaleTimeString();const event=document.createElement('span');event.textContent=`${d.event_type||'event'} · ${d.side||'—'} ${fmt(d.size,4)} @ ${fmt(d.price,4)}`;const tag=document.createElement('span');tag.className='tag '+(d.approved?'':'block');tag.textContent=d.approved?'APPROVED':(d.rejected_by||['BLOCKED']).join(', ');row.append(time,event,tag);list.prepend(row);while(list.children.length>18)list.lastElementChild.remove()}
+function drawChart(){state.drawPending=false;const canvas=$('pnl-chart'),ratio=window.devicePixelRatio||1,w=canvas.clientWidth,h=canvas.clientHeight;if(w<1||h<1)return;canvas.width=w*ratio;canvas.height=h*ratio;const ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);ctx.clearRect(0,0,w,h);ctx.strokeStyle='#e3e9ef';ctx.lineWidth=1;for(let i=1;i<5;i++){const y=i*h/5;ctx.beginPath();ctx.moveTo(38,y);ctx.lineTo(w-8,y);ctx.stroke()}ctx.fillStyle='#65738a';ctx.font='11px system-ui';ctx.fillText('PnL · bps',8,15);if(state.points.length<2)return;const min=Math.min(...state.points),max=Math.max(...state.points),span=Math.max(max-min,1);ctx.strokeStyle='#126f6c';ctx.lineWidth=2;ctx.beginPath();state.points.forEach((p,i)=>{const x=40+i*(w-50)/(state.points.length-1),y=h-12-(p-min)/span*(h-36);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.stroke()}
+$('check').addEventListener('click',checkService);$('start').addEventListener('click',startReplay);$('pause').addEventListener('click',pauseReplay);$('reset').addEventListener('click',resetReplay);window.addEventListener('resize',()=>requestAnimationFrame(drawChart));checkService();
 </script>
 </body>
 </html>

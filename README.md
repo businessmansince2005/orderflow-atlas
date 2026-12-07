@@ -94,4 +94,4 @@ GET  /v1/metrics/ablation
 GET  /health
 ```
 
-Open `http://localhost:8003/` for the interactive dark-mode L2 terminal (depth ladder, VPIN/regime gauges, cumulative PnL canvas). The same `static/index.html` runs identally on GitHub Pages with no build step.
+Open `http://localhost:8003/` for the replay desk. It reads live events from the server WebSocket, shows measured model and simulator output, and supports pause, resume, and reset. It does not simulate prices in the browser. A separately hosted UI needs its exact origin in `CORS_ORIGINS`; same-origin deployment is the default.
