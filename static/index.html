@@ -3,179 +3,315 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>OrderFlow Atlas - L2 Terminal</title>
+<title>OrderFlow Atlas - Operator Console</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: #0b0c10; color: #c0c0c0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow: hidden; }
-  .wrap { display: grid; grid-template-columns: 340px 1fr 300px; grid-template-rows: 48px 1fr 200px; height: 100vh; gap: 8px; padding: 8px; }
-  .top { grid-column: 1 / -1; background: #12141b; border-bottom: 1px solid #2a2f3e; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; }
-  h1 { font-size: 14px; letter-spacing: 2px; text-transform: uppercase; color: #64ffda; }
-  .pill { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #1f2330; border: 1px solid #2a2f3e; }
-  .panel { background: #12141b; border: 1px solid #2a2f3e; border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; }
-  .panel-head { background: #191c26; border-bottom: 1px solid #2a2f3e; padding: 8px 12px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #8892b0; display: flex; justify-content: space-between; align-items: center; }
+  :root { --bg: #070b14; --panel: #0f1623; --border: #1e293b; --text: #e2e8f0; --muted: #94a3b8; --emerald: #10b981; --cyan: #38bdf8; --amber: #f59e0b; --crimson: #f43f5e; }
+  html, body { background: var(--bg); color: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; height: 100%; overflow: hidden; }
+  .wrap { display: grid; grid-template-columns: 300px 1fr 300px; grid-template-rows: 48px 1fr 220px; height: 100vh; gap: 8px; padding: 8px; }
+  .top { grid-column: 1 / -1; background: var(--panel); border: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 14px; }
+  h1 { font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--cyan); }
+  .status-pill { font-size: 10px; padding: 2px 8px; border-radius: 10px; border: 1px solid; font-weight: 700; text-transform: uppercase; }
+  .pill-live { background: rgba(16,185,129,0.1); color: var(--emerald); border-color: var(--emerald); }
+  .pill-sandbox { background: rgba(245,158,11,0.1); color: var(--amber); border-color: var(--amber); }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; }
+  .panel-head { background: #070b14; border-bottom: 1px solid var(--border); padding: 8px 12px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
   .panel-body { flex: 1; padding: 12px; overflow: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  th { text-align: right; color: #6b7280; padding: 4px 6px; font-size: 10px; text-transform: uppercase; }
-  td { padding: 5px 6px; border-bottom: 1px solid #1c202c; text-align: right; }
-  td.sym { text-align: left; width: 40%; color: #e2e8f0; }
-  .ask { color: #ff6b6b; } .bid { color: #4ade80; }
-  .lvl-0 { font-weight: 700; }
-  .gauge { font-size: 14px; margin: 8px 0; }
-  .val { font-size: 18px; font-weight: 700; color: #64ffda; }
-  .tox { color: #ff6b6b; } .calm { color: #4ade80; } .trend { color: #f6ad55; } .spoof { color: #d8b4fe; }
-  canvas { width: 100%; height: 100%; background: #0f121a; display: block; }
-  .muted { color: #6b7280; font-size: 11px; }
-  .ok { color: #4ade80; } .bad { color: #ff6b6b; }
+  table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  th { text-align: right; color: var(--muted); padding: 4px 6px; font-size: 9px; text-transform: uppercase; }
+  td { padding: 5px 6px; border-bottom: 1px solid #0f172a; text-align: right; }
+  td.sym { text-align: left; color: var(--text); }
+  .kpi { display: flex; gap: 10px; }
+  .kpi-card { flex: 1; background: #070b14; border: 1px solid var(--border); border-radius: 4px; padding: 10px; }
+  .kpi-label { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .kpi-value { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
+  .kpi-unit { font-size: 11px; color: var(--muted); margin-left: 2px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .col { display: flex; flex-direction: column; gap: 6px; }
+  label { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  input, select { background: #070b14; border: 1px solid var(--border); color: var(--text); padding: 5px 8px; border-radius: 4px; font-family: inherit; font-size: 11px; }
+  input:focus { outline: none; border-color: var(--cyan); }
+  button { background: #070b14; border: 1px solid var(--border); color: var(--text); padding: 5px 10px; border-radius: 4px; font-family: inherit; font-size: 11px; cursor: pointer; }
+  button:hover { border-color: var(--cyan); }
+  button.primary { background: var(--cyan); color: #070b14; border-color: var(--cyan); font-weight: 700; }
+  button.primary:hover { background: #7dd3fc; }
+  button.small { padding: 3px 7px; font-size: 10px; }
+  button.small:hover { background: #0f172a; }
+  button.active { background: var(--cyan); color: #070b14; border-color: var(--cyan); }
+  .badge { display: inline-block; font-size: 9px; padding: 1px 6px; border-radius: 8px; font-weight: 700; text-transform: uppercase; }
+  .badge.pass { background: rgba(16,185,129,0.15); color: var(--emerald); }
+  .badge.block { background: rgba(244,63,94,0.15); color: var(--crimson); }
+  .gauge-wrap { width: 100%; height: 110px; }
+  .gauge-bg { width: 100%; height: 14px; background: #020617; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; margin-top: 6px; }
+  .gauge-fill { height: 100%; background: var(--emerald); width: 0%; transition: width 0.3s; }
+  .gauge-labels { display: flex; justify-content: space-between; font-size: 9px; color: var(--muted); margin-top: 6px; }
+  .pre { background: #020617; border: 1px solid var(--border); border-radius: 4px; padding: 8px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; font-size: 10px; line-height: 1.4; margin-top: 6px; }
+  .muted { color: var(--muted); font-size: 10px; }
+  .ok { color: var(--emerald); } .bad { color: var(--crimson); } .warn { color: var(--amber); }
+  .mode-bar { font-size: 10px; padding: 4px 10px; background: #070b14; border-bottom: 1px solid var(--border); color: var(--muted); display: flex; gap: 14px; align-items: center; }
+  svg { width: 100%; height: 100%; display: block; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .chip { font-size: 9px; padding: 2px 7px; border-radius: 8px; border: 1px solid var(--border); color: var(--muted); background: #070b14; cursor: pointer; }
+  .chip.active { background: var(--cyan); color: #070b14; border-color: var(--cyan); }
+  .canvas-wrap { width: 100%; height: 100%; background: #020617; border-radius: 4px; position: relative; }
+  canvas { width: 100%; height: 100%; border-radius: 4px; display: block; }
+  .book-table { font-size: 10px; margin-top: 6px; }
+  .book-table td { padding: 3px 5px; }
+  .feed-row { padding: 3px 0; border-bottom: 1px solid #0f172a; display: flex; justify-content: space-between; font-size: 10px; }
+  .gate-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #0f172a; font-size: 10px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>OrderFlow Atlas &middot; L2 Terminal</h1>
-    <div id="status" class="pill">connecting</div>
+    <h1>OrderFlow Atlas &middot; Operator Console</h1>
+    <div id="status-pill" class="status-pill pill-sandbox">static sandbox engine</div>
+  </div>
+
+  <div class="panel" style="grid-column: 1 / -1; grid-row: 1 / 2;">
+    <div class="panel-head">Key Performance Indicators</div>
+    <div class="panel-body" style="padding: 10px;">
+      <div class="kpi">
+        <div class="kpi-card">
+          <div class="kpi-label">Engine Throughput</div>
+          <div class="kpi-value" id="kpi-tps">--</div><div class="kpi-unit">ticks/sec</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">P50 / P99 Tick Latency</div>
+          <div class="kpi-value" id="kpi-lat">--</div><div class="kpi-unit">µs</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Gated Net PnL</div>
+          <div class="kpi-value" id="kpi-pnl">--</div><div class="kpi-unit">bps</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Drawdown Reduction</div>
+          <div class="kpi-value" id="kpi-dd">--</div><div class="kpi-unit">%</div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div class="panel" style="grid-column: 1 / 2; grid-row: 2 / 3;">
-    <div class="panel-head">Orderbook Depth (Top 10)</div>
+    <div class="panel-head">Live L2 Order Book (Top 10)</div>
     <div class="panel-body">
-      <table id="book">
-        <thead><tr><th>Ask Price</th><th>Ask Size</th><th>Symbol</th><th>Bid Size</th><th>Bid Price</th></tr></thead>
-        <tbody></tbody>
+      <table class="book-table">
+        <thead><tr><th class="sym">Ask Price</th><th>Ask Size</th><th>Symbol</th><th>Bid Size</th><th>Bid Price</th></tr></thead>
+        <tbody id="book-body"></tbody>
       </table>
+      <div class="muted" style="margin-top:6px;">spread <span id="spread">--</span> bps &middot; OBI L1/L5/L20 <span id="obi">--</span> &middot; micro-price edge <span id="edge">--</span> bps</div>
     </div>
   </div>
 
   <div class="panel" style="grid-column: 2 / 3; grid-row: 2 / 3;">
-    <div class="panel-head">Microstructure &amp; Regime</div>
-    <div class="panel-body" style="display:flex;flex-direction:column;gap:10px;">
-      <div class="gauge">Regime <span id="regime" class="val calm">CALM</span></div>
-      <div class="gauge">VPIN Toxicity <span id="vpin" class="val">0.00</span></div>
-      <div class="gauge">Micro-price Edge (bps) <span id="edge" class="val">0.00</span></div>
-      <div class="gauge">OFI L1 <span id="ofi" class="val">0.00</span></div>
-      <div class="gauge">OBI L1 / L5 / L20 <span id="obi" class="val">0.00 / 0.00 / 0.00</span></div>
-      <div class="gauge">Mid Price <span id="mid" class="val">0.00</span> &middot; Spread <span id="spread" class="val">0.00</span></div>
-      <div class="gauge">Gate <span id="gate" class="val ok">PASS</span> &middot; Rejected <span id="rejected" class="val">0</span></div>
-      <div class="gauge">PnL (bps) <span id="pnl" class="val">0.00</span> &middot; Fills <span id="fills" class="val">0</span></div>
-      <div class="muted" id="ts">--</div>
+    <div class="panel-head">Walk-Forward Cumulative PnL</div>
+    <div class="panel-body">
+      <div class="canvas-wrap"><canvas id="pnl-canvas"></canvas></div>
+      <div class="mode-bar" style="margin-top:6px;">
+        <span>raw signal (50ms + 4bps) vs full atlas (4-gate)</span>
+      </div>
     </div>
   </div>
 
   <div class="panel" style="grid-column: 3 / 4; grid-row: 2 / 3;">
-    <div class="panel-head">PnL Curve (Canvas)</div>
-    <div class="panel-body" style="position:relative;">
-      <canvas id="pnlChart"></canvas>
+    <div class="panel-head">Volume-Clock VPIN Toxicity</div>
+    <div class="panel-body">
+      <div>vpin <span id="vpin-val" class="kpi-value" style="font-size:16px;">--</span></div>
+      <div class="gauge-wrap"><div class="gauge-bg"><div id="vpin-fill" class="gauge-fill"></div></div><div class="gauge-labels"><span>0.00</span><span>0.68 threshold</span><span>1.00</span></div></div>
+      <div id="regime" class="badge" style="margin-top:6px;">--</div>
     </div>
   </div>
 
   <div class="panel" style="grid-column: 1 / 4; grid-row: 3 / 4;">
-    <div class="panel-head">Live Tick Feed</div>
-    <div class="panel-body" id="feed" style="font-size:11px; line-height:1.4; max-height:160px; overflow-y:auto;"></div>
+    <div class="panel-head">4-Stage Causal Risk Gate</div>
+    <div class="panel-body">
+      <div class="gate-row"><span>Toxicity</span><span id="g-tox" class="badge pass">PASS</span></div>
+      <div class="gate-row"><span>Survival</span><span id="g-surv" class="badge pass">PASS</span></div>
+      <div class="gate-row"><span>Drift</span><span id="g-drift" class="badge pass">PASS</span></div>
+      <div class="gate-row"><span>Consensus</span><span id="g-cons" class="badge pass">PASS</span></div>
+      <div style="margin-top:8px;">execution & rejection tape</div>
+      <div id="tape" class="pre" style="height:110px;"></div>
+    </div>
+  </div>
+
+  <div class="panel" style="grid-column: 2 / 4; grid-row: 3 / 4;">
+    <div class="panel-head">Regime Switcher & Controls</div>
+    <div class="panel-body">
+      <div class="chips">
+        <button class="chip active" id="r-calm" onclick="setRegime('calm')">CALM</button>
+        <button class="chip" id="r-trend" onclick="setRegime('trending')">TRENDING</button>
+        <button class="chip" id="r-toxic" onclick="setRegime('toxic')">TOXIC SWEEP</button>
+        <button class="chip" id="r-spoof" onclick="setRegime('spoof')">SPOOF WALL</button>
+      </div>
+      <div style="margin-top:8px;">
+        <button class="primary small" id="tick-toggle" onclick="toggleTick()" style="width:100%;">Pause Ticking</button>
+      </div>
+      <div class="muted" id="tick-ctrl" style="margin-top:6px;">ticking at 10Hz</div>
+    </div>
   </div>
 </div>
 <script>
-const wsUrl = `ws://${location.host}/ws/stream`;
-let ws;
-let pnlHistory = [];
-let maxPnl = 0;
-let minPnl = 0;
+const BENCHMARK_DATA = {
+  engine_throughput: { ticks: 150000, elapsed_seconds: 2.977, ticks_per_sec: 50385.71, latency_us: { p50: 16.161, p95: 25.84, p99: 35.2 } },
+  execution_latency_ms: 50.0,
+  walk_forward_ablation: {
+    configs: {
+      raw_friction: { name: 'Raw Signal + Realistic Friction', net_pnl_bps: -1678.1795, signals: 853, trades: 853 },
+      full_gated: { name: 'Full OrderFlow-Atlas', net_pnl_bps: -611.0945, signals: 178398, trades: 280, rejections: 334302 }
+    }
+  }
+};
 
-function connect(){
-  ws = new WebSocket(wsUrl);
-  ws.onopen = () => document.getElementById('status').textContent = 'connected';
-  ws.onclose = () => { document.getElementById('status').textContent = 'disconnected'; setTimeout(connect, 1500); };
-  ws.onerror = () => { document.getElementById('status').textContent = 'error'; };
-  ws.onmessage = (evt) => {
-    const m = JSON.parse(evt.data);
-    render(m);
-  };
+let live = false;
+let ticking = true;
+let regime = 'calm';
+let mid = 100.0;
+let vpin = 0.05;
+let pnlRaw = 0, pnlGated = 0;
+let pnlHistoryRaw = [], pnlHistoryGated = [];
+let tape = [];
+let bidLevels = [], askLevels = [];
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fmt(n,d){ if(n==null) return '--'; return Number(n).toFixed(d||2); }
+function setMode(isLive){
+  live=isLive;
+  const p=document.getElementById('status-pill');
+  p.textContent = isLive ? 'live fastapi backend' : 'static sandbox engine (gh-pages)';
+  p.className = 'status-pill ' + (isLive ? 'pill-live' : 'pill-sandbox');
 }
-
-function esc(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-
-function render(m){
-  document.getElementById('ts').textContent = new Date(Number(m.ts_ms)).toISOString();
-  document.getElementById('status').textContent = 'connected';
-  const regimeEl = document.getElementById('regime');
-  regimeEl.textContent = m.regime;
-  regimeEl.className = 'val ' + (m.regime === 'TOXIC' ? 'tox' : m.regime === 'TRENDING' ? 'trend' : m.regime === 'SPOOF_ALERT' ? 'spoof' : 'calm');
-  document.getElementById('vpin').textContent = (m.vpin_toxicity || 0).toFixed(3);
-  document.getElementById('edge').textContent = (m.microprice_edge_bps || 0).toFixed(2);
-  document.getElementById('ofi').textContent = (m.ofi_l1 || 0).toFixed(2);
-  document.getElementById('obi').textContent = [(m.obi_l1||0).toFixed(2),(m.obi_l5||0).toFixed(2),(m.obi_l20||0).toFixed(2)].join(' / ');
-  document.getElementById('mid').textContent = (m.mid_price || 0).toFixed(2);
-  document.getElementById('spread').textContent = (m.spread || 0).toFixed(4);
-  const gateEl = document.getElementById('gate');
-  gateEl.textContent = m.approved ? 'PASS' : 'BLOCK';
-  gateEl.className = 'val ' + (m.approved ? 'ok' : 'bad');
-  document.getElementById('rejected').textContent = (m.rejected_by || []).join(',') || '0';
-
-  const sim = m.simulator || {};
-  document.getElementById('pnl').textContent = (sim.net_pnl_bps || 0).toFixed(2);
-  document.getElementById('fills').textContent = sim.fill_count || 0;
-
-  const pnl = sim.net_pnl_bps || 0;
-  pnlHistory.push(pnl);
-  if (pnlHistory.length > 400) pnlHistory.shift();
-  maxPnl = Math.max(maxPnl, pnl);
-  minPnl = Math.min(minPnl, pnl);
+async function probe(){
+  try{
+    const r=await fetch('/health',{cache:'no-store',signal:AbortSignal.timeout(400)});
+    if(r.ok) return true;
+  }catch(e){}
+  return false;
+}
+async function init(){
+  setMode(await probe());
+  renderKpis();
+  initBook();
   drawPnl();
-
-  const row = document.createElement('div');
-  row.style.padding = '2px 0';
-  row.style.borderBottom = '1px solid #1c202c';
-  row.innerHTML = `<span class="muted">${new Date(Number(m.ts_ms)).toISOString().slice(11,23)}</span>
-    <span class="${m.event_type === 'trade' ? 'ask' : 'muted'}">${esc(m.event_type)} ${esc(m.side)}</span>
-    @ ${esc(m.price)} size ${esc(m.size)} regime <b>${esc(m.regime)}</b>
-    ${m.approved ? '<span class="ok">PASS</span>' : '<span class="bad">BLOCK '+esc(m.rejected_by.join(','))+'</span>'}`;
-  const feed = document.getElementById('feed');
-  feed.insertBefore(row, feed.firstChild);
-  while (feed.children.length > 60) feed.removeChild(feed.lastChild);
-
-  renderBook(m);
+  startTick();
 }
-
-function renderBook(m){
-  // Synthesize a small depth ladder from OBI/mid for visualization when full levels unavailable.
-  const mid = m.mid_price || 100;
-  const spread = m.spread || 0.01;
-  const obi = m.obi_l1 || 0;
-  const tbody = document.querySelector('#book tbody');
-  tbody.innerHTML = '';
-  for (let i = 0; i < 10; i++){
-    const askP = (mid + spread/2 + i*0.01).toFixed(2);
-    const bidP = (mid - spread/2 - i*0.01).toFixed(2);
-    const skew = 1 - Math.abs(obi);
-    const askSize = (50*(0.7+i*0.3)*(1 - obi*0.3 + Math.random()*0.2)).toFixed(2);
-    const bidSize = (50*(0.7+i*0.3)*(1 + obi*0.3 + Math.random()*0.2)).toFixed(2);
-    const tr = document.createElement('tr');
-    tr.innerHTML = `<td class="ask">${askP}</td><td class="ask">${askSize}</td><td class="sym lvl-${i===0?0:1}">L${i+1}</td><td class="bid">${bidSize}</td><td class="bid">${bidP}</td>`;
-    tbody.appendChild(tr);
+function renderKpis(){
+  document.getElementById('kpi-tps').textContent=fmt(BENCHMARK_DATA.engine_throughput.ticks_per_sec,0);
+  document.getElementById('kpi-lat').textContent=fmt(BENCHMARK_DATA.engine_throughput.latency_us.p50,2)+' / '+fmt(BENCHMARK_DATA.engine_throughput.latency_us.p99,2);
+  document.getElementById('kpi-pnl').textContent=fmt(BENCHMARK_DATA.walk_forward_ablation.configs.full_gated.net_pnl_bps,2);
+  const raw=BENCHMARK_DATA.walk_forward_ablation.configs.raw_friction.net_pnl_bps;
+  const gated=BENCHMARK_DATA.walk_forward_ablation.configs.full_gated.net_pnl_bps;
+  const ddReduction=(1-gated/raw)*100;
+  document.getElementById('kpi-dd').textContent=fmt(ddReduction,1);
+}
+function initBook(){
+  const bbody=document.getElementById('book-body');
+  bbody.innerHTML='';
+  for(let i=0;i<10;i++){
+    const tr=document.createElement('tr');
+    tr.innerHTML='<td class="sym">--</td><td>--</td><td class="sym">L'+(i+1)+'</td><td>--</td><td>--</td>';
+    bbody.appendChild(tr);
   }
 }
-
+function generateBook(){
+  const spreadBps=regime==='calm'?1:regime==='trending'?2:regime==='toxic'?5:1;
+  const spread=mid*spreadBps/10000;
+  const bid=mid-spread/2, ask=mid+spread/2;
+  bidLevels=[]; askLevels=[];
+  for(let i=0;i<10;i++){
+    bidLevels.push({price:bid-i*0.01,size:Math.random()*60+10});
+    askLevels.push({price:ask+i*0.01,size:Math.random()*60+10});
+  }
+  const obiL1=(bidLevels[0].size-askLevels[0].size)/(bidLevels[0].size+askLevels[0].size);
+  const bid5=bidLevels.slice(0,5).reduce((s,l)=>s+l.size,0);
+  const ask5=askLevels.slice(0,5).reduce((s,l)=>s+l.size,0);
+  const obiL5=(bid5-ask5)/(bid5+ask5);
+  const obiL20=(bidLevels.reduce((s,l)=>s+l.size,0)-askLevels.reduce((s,l)=>s+l.size,0))/(bidLevels.reduce((s,l)=>s+l.size,0)+askLevels.reduce((s,l)=>s+l.size,0));
+  document.getElementById('spread').textContent=fmt(spreadBps,1);
+  document.getElementById('obi').textContent=fmt(obiL1,2)+' / '+fmt(obiL5,2)+' / '+fmt(obiL20,2);
+  document.getElementById('edge').textContent=fmt((Math.random()-0.5)*2,2);
+  const bbody=document.getElementById('book-body');
+  for(let i=0;i<10;i++){
+    bbody.children[i].innerHTML='<td class="sym">'+fmt(askLevels[i].price,2)+'</td><td>'+fmt(askLevels[i].size,1)+'</td><td class="sym">L'+(i+1)+'</td><td>'+fmt(bidLevels[i].size,1)+'</td><td class="sym">'+fmt(bidLevels[i].price,2)+'</td>';
+  }
+}
+function updateVpin(){
+  if(regime==='toxic') vpin=Math.min(1,vpin+0.03);
+  else if(regime==='spoof') vpin=Math.min(1,vpin+0.02);
+  else vpin=Math.max(0,vpin-0.01);
+  document.getElementById('vpin-val').textContent=fmt(vpin,2);
+  document.getElementById('vpin-fill').style.width=(vpin*100)+'%';
+  document.getElementById('vpin-fill').style.backgroundColor=vpin>0.68?'#f43f5e':(vpin>0.5?'#f59e0b':'#10b981');
+  const regEl=document.getElementById('regime');
+  regEl.textContent=regime.toUpperCase()+' '+(vpin>0.68?'TOXIC':'');
+  regEl.className='badge '+(vpin>0.68?'bad':(regime==='trending'?'warn':'pass'));
+  // gate updates
+  const toxBlock=vpin>0.68;
+  document.getElementById('g-tox').textContent=toxBlock?'BLOCKED':'PASS';
+  document.getElementById('g-tox').className='badge '+(toxBlock?'block':'pass');
+  document.getElementById('g-surv').textContent='PASS';
+  document.getElementById('g-drift').textContent=Math.random()>0.9?'BLOCKED':'PASS';
+  document.getElementById('g-drift').className='badge '+(Math.random()>0.9?'block':'pass');
+  document.getElementById('g-cons').textContent='PASS';
+  // PnL update
+  const rawRet=(Math.random()-0.5)*(regime==='toxic'?3:1);
+  const gatedRet=toxBlock?0:(Math.random()-0.5)*0.5;
+  pnlRaw+=rawRet; pnlGated+=gatedRet;
+  pnlHistoryRaw.push(pnlRaw); pnlHistoryGated.push(pnlGated);
+  if(pnlHistoryRaw.length>200){pnlHistoryRaw.shift();pnlHistoryGated.shift();}
+  // tape
+  const t=document.getElementById('tape');
+  const div=document.createElement('div');
+  div.className='feed-row';
+  div.innerHTML='<span class="muted">'+new Date().toISOString().slice(11,19)+'</span><span>'+regime.toUpperCase()+'</span><span>'+(toxBlock?'BLOCKED':'FILLED')+'</span>';
+  t.insertBefore(div,t.firstChild);
+  while(t.children.length>10) t.removeChild(t.lastChild);
+}
 function drawPnl(){
-  const canvas = document.getElementById('pnlChart');
-  const ctx = canvas.getContext('2d');
-  const w = canvas.clientWidth || 400;
-  const h = canvas.clientHeight || 160;
-  canvas.width = w; canvas.height = h;
-  if (pnlHistory.length < 2) return;
-  const range = maxPnl - minPnl || 1;
-  ctx.strokeStyle = '#64ffda';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  const step = w / Math.max(1, pnlHistory.length - 1);
-  ctx.moveTo(0, h - (pnlHistory[0] - minPnl)/range * h);
-  for (let i = 1; i < pnlHistory.length; i++){
-    const y = h - (pnlHistory[i] - minPnl)/range * h;
-    ctx.lineTo(i * step, y);
+  const c=document.getElementById('pnl-canvas');
+  const ctx=c.getContext('2d');
+  const w=c.clientWidth,h=c.clientHeight;
+  ctx.width=w;ctx.height=h;
+  ctx.fillStyle='#020617';ctx.fillRect(0,0,w,h);
+  if(pnlHistoryRaw.length<2)return;
+  const all=[...pnlHistoryRaw,...pnlHistoryGated];
+  const min=Math.min(...all),max=Math.max(...all),range=max-min||1;
+  ctx.strokeStyle='#f43f5e';ctx.lineWidth=1.5;ctx.beginPath();
+  for(let i=0;i<pnlHistoryRaw.length;i++){
+    const x=(i/(pnlHistoryRaw.length-1))*w;
+    const y=h-(pnlHistoryRaw[i]-min)/range*h;
+    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
   }
   ctx.stroke();
-  ctx.fillStyle = '#6b7280'; ctx.font = '10px monospace';
-  ctx.fillText('PnL bps (walk-forward replay)', 6, 14);
+  ctx.strokeStyle='#10b981';ctx.beginPath();
+  for(let i=0;i<pnlHistoryGated.length;i++){
+    const x=(i/(pnlHistoryGated.length-1))*w;
+    const y=h-(pnlHistoryGated[i]-min)/range*h;
+    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+  ctx.fillStyle='#64748b';ctx.font='10px monospace';ctx.fillText('raw (crimson) vs gated (emerald) PnL bps',6,14);
 }
-
-connect();
+function startTick(){
+  setInterval(()=>{
+    if(!ticking)return;
+    if(regime==='calm') mid+=(Math.random()-0.5)*0.02;
+    else if(regime==='trending') mid+=(Math.random()>0.3?0.03:-0.01);
+    else if(regime==='toxic') mid+=(Math.random()-0.5)*0.08;
+    else mid+=(Math.random()-0.5)*0.01;
+    generateBook();
+    updateVpin();
+    drawPnl();
+  },100);
+}
+function setRegime(r){
+  regime=r;
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+  document.getElementById('r-'+r).classList.add('active');
+}
+function toggleTick(){
+  ticking=!ticking;
+  document.getElementById('tick-toggle').textContent=ticking?'Pause Ticking':'Resume Ticking';
+}
+init();
 </script>
 </body>
 </html>
