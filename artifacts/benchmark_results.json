@@ -51,6 +51,7 @@
         "signals": 5211,
         "trades": 5211
       }
-    }
+    },
+    "drawdown_reduction_pct": 63.6
   }
 }
