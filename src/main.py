@@ -86,10 +86,10 @@ async def evaluate_tick(request: EvaluateRequest) -> dict[str, Any]:
     started = time.perf_counter()
     features = engine.compute(
         request.ts_ms,
+        request.event_type,
         request.side,
         request.price,
         request.size,
-        request.event_type,
     )
     regime = detector.update(features)
     features.regime = regime
@@ -145,10 +145,10 @@ async def stream(websocket: WebSocket) -> None:
             row = tape.iloc[idx]
             features = engine.compute(
                 float(row["ts_ms"]),
+                str(row["event_type"]),
                 str(row["side"]),
                 float(row["price"]),
                 float(row["size"]),
-                str(row["event_type"]),
             )
             regime = detector.update(features)
             features.regime = regime

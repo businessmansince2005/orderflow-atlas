@@ -35,9 +35,10 @@ class LimitOrderBook:
     def apply(self, side: str, price: float, size: float, ts: float) -> None:
         store = self.bids if side == "bid" else self.asks
         reverse = side == "bid"
-        if size <= 0:
+        if size == 0:
             store.pop(price, None)
         else:
+            # Negative sizes are retained so invariant checks can flag them.
             store[price] = float(size)
         if side == "bid":
             self._bid_prices = _sorted_prices(self.bids, True, self.depth)
@@ -166,7 +167,7 @@ class FeatureEngine:
         cutoff = ts - SPOOF_WINDOW_MS
         while self.cancel_window and self.cancel_window[0][0] < cutoff:
             self.cancel_window.popleft()
-        if event_type == "cancel" and prev_size is not None and new_size < prev_size:
+        if event_type == "cancel" and prev_size is not None and new_size is not None and new_size < prev_size:
             cancelled = prev_size - new_size
             if cancelled > 0:
                 self.cancel_window.append((ts, cancelled))
@@ -184,7 +185,7 @@ class FeatureEngine:
             return False
         return True
 
-    def compute(self, ts: float, side: str, price: float, size: float, event_type: str) -> MicrostructureFeatures:
+    def compute(self, ts: float, event_type: str, side: str, price: float, size: float) -> MicrostructureFeatures:
         """Apply one event and return the causal feature vector at ts."""
         prev_bid_p, prev_bid_q = self.prev_bid_p, self.prev_bid_q
         prev_ask_p, prev_ask_q = self.prev_ask_p, self.prev_ask_q
