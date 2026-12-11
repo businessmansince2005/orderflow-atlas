@@ -213,7 +213,10 @@ async def stream(websocket: WebSocket) -> None:
                 "book_invariants": engine.book.check_invariants(),
                 "simulator": simulator.summary(),
             }
-            await websocket.send_text(json.dumps(payload))
+            # The replay engine still processes every tick, while the terminal
+            # receives a 10 Hz sample instead of thousands of DOM updates.
+            if idx % 100 == 0 or idx == len(tape) - 1:
+                await websocket.send_text(json.dumps(payload))
             idx += 1
             _engine_state["index"] = idx
             await asyncio.sleep(0.001)
